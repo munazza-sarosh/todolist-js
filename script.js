@@ -34,12 +34,40 @@ let task = document.getElementById("text");
 task.addEventListener("keydown", todo_task)
 
 
-function rendertodo(id,text) {
+function rendertodo() {
     ul.innerHTML = "";
     // storage_ = JSON.parse(localStorage.getItem("todolist")) || []
     storage_.forEach(store => {
         // li
         let li = document.createElement("li")
+        li.draggable = true;
+        li.setAttribute("data-idli", store.id);
+        // swapy
+        // drag start
+        li.addEventListener("dragstart", event => {
+            // data-* * is attribute name (element.DOM get element[dataset].attribute name
+            event.dataTransfer.setData("drag-item", store.id)
+        })
+        // drag over
+        li.addEventListener("dragover", event => {
+            event.preventDefault();
+        })
+        // drop
+        li.addEventListener("drop", event => {
+            event.preventDefault();
+            let data_id = Number(event.dataTransfer.getData("drag-item"))
+            storage_ = JSON.parse(localStorage.getItem("todolist")) || []
+            const index = storage_.findIndex(todo => todo.id === data_id)
+            // li.dataset.idli thats how we get attribute  (element.DOM get element[dataset].attribute name) 
+            const li_attribute = Number(li.dataset.idli)
+            const targetIndex = storage_.findIndex(todo => todo.id === li_attribute)
+            if (index !== -1 && targetIndex !== -1 && index !== targetIndex) {
+                const [draggedItem] = storage_.splice(index, 1);
+                storage_.splice(targetIndex, 0, draggedItem);
+                localStorage.setItem("todolist", JSON.stringify(storage_));
+                rendertodo();
+            }
+        })
 
         // checkbox
         const checkbox = document.createElement("input")
@@ -61,12 +89,6 @@ function rendertodo(id,text) {
 
         let deleteBtn = document.createElement("button")
         deleteBtn.textContent = "delete"
-
-        // deleteBtn.setAttribute("id", "deletebtn")
-        // deleteBtn.addEventListener('click', () => {
-        //     let removeitemarr = JSON.parse(localStorage.getItem('todoItems')) || []
-        //     li.remove()
-        // })
 
         deleteBtn.addEventListener("click", () => {
             storage_ = storage_.filter(item => item.id !== store.id);
